@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SentinelTray - Settings</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f5f5f5;
+      color: #333;
+      overflow: hidden;
+    }
+
+    .container {
+      display: flex;
+      height: 100vh;
+    }
+
+    .sidebar {
+      width: 180px;
+      background: #fff;
+      border-right: 1px solid #ddd;
+      overflow-y: auto;
+    }
+
+    .sidebar-item {
+      padding: 12px 16px;
+      cursor: pointer;
+      border-left: 3px solid transparent;
+      transition: all 0.2s;
+      font-size: 13px;
+      color: #666;
+    }
+
+    .sidebar-item:hover {
+      background: #f0f0f0;
+    }
+
+    .sidebar-item.active {
+      background: #f0f7ff;
+      border-left-color: #667eea;
+      color: #667eea;
+      font-weight: 600;
+    }
+
+    .content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 20px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .header h1 {
+      font-size: 24px;
+      margin-bottom: 4px;
+    }
+
+    .header p {
+      font-size: 13px;
+      opacity: 0.9;
+    }
+
+    .settings-pane {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: none;
+    }
+
+    .settings-pane.active {
+      display: block;
+    }
+
+    .setting-group {
+      background: white;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+
+    .setting-group h3 {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      color: #333;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .setting-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid #eee;
+    }
+
+    .setting-item:last-child {
+      border-bottom: none;
+    }
+
+    .setting-label {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .setting-name {
+      font-size: 13px;
+      font-weight: 500;
+      color: #333;
+    }
+
+    .setting-desc {
+      font-size: 11px;
+      color: #999;
+    }
+
+    .toggle {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      background: #ddd;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: none;
+    }
+
+    .toggle.active {
+      background: #667eea;
+    }
+
+    .toggle::after {
+      content: '';
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      background: white;
+      border-radius: 50%;
+      top: 2px;
+      left: 2px;
+      transition: all 0.2s;
+    }
+
+    .toggle.active::after {
+      left: 22px;
+    }
+
+    select, input[type="text"], input[type="number"] {
+      padding: 6px 8px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 12px;
+      font-family: inherit;
+    }
+
+    select:focus, input:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 4px rgba(102, 126, 234, 0.2);
+    }
+
+    .button-group {
+      display: flex;
+      gap: 8px;
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid #eee;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 8px 12px;
+      border: none;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-primary {
+      background: #667eea;
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: #5568d3;
+    }
+
+    .btn-secondary {
+      background: #f0f0f0;
+      color: #333;
+    }
+
+    .btn-secondary:hover {
+      background: #e0e0e0;
+    }
+
+    .btn-danger {
+      background: #dc3545;
+      color: white;
+    }
+
+    .btn-danger:hover {
+      background: #c82333;
+    }
+
+    .tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .tag {
+      background: #f0f7ff;
+      border: 1px solid #667eea;
+      color: #667eea;
+      padding: 4px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .tag button {
+      background: none;
+      border: none;
+      color: #667eea;
+      cursor: pointer;
+      font-size: 12px;
+      padding: 0;
+    }
+
+    .mode-selector {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .mode-btn {
+      flex: 1;
+      padding: 8px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 12px;
+      cursor: pointer;
+      background: white;
+      transition: all 0.2s;
+    }
+
+    .mode-btn.active {
+      background: #667eea;
+      color: white;
+      border-color: #667eea;
+    }
+
+    .status {
+      padding: 8px 12px;
+      background: #f0f7ff;
+      border-left: 3px solid #667eea;
+      border-radius: 4px;
+      font-size: 12px;
+      color: #667eea;
+      margin-top: 12px;
+    }
+
+    .status.error {
+      background: #fff5f5;
+      border-left-color: #dc3545;
+      color: #dc3545;
+    }
+
+    .status.success {
+      background: #f0fdf4;
+      border-left-color: #28a745;
+      color: #28a745;
+    }
+
+    input[type="text"].add-input {
+      flex: 1;
+    }
+
+    .add-item-group {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .add-item-group button {
+      padding: 6px 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="sidebar">
+      <div class="sidebar-item active" onclick="switchTab('monitoring')">🛡️ Monitoring</div>
+      <div class="sidebar-item" onclick="switchTab('alerts')">🔔 Alerts</div>
+      <div class="sidebar-item" onclick="switchTab('dlp')">🔐 DLP</div>
+      <div class="sidebar-item" onclick="switchTab('network')">🌐 Network</div>
+      <div class="sidebar-item" onclick="switchTab('performance')">⚡ Performance</div>
+      <div class="sidebar-item" onclick="switchTab('ui')">🎨 UI</div>
+      <div class="sidebar-item" onclick="switchTab('about')">ℹ️ About</div>
+    </div>
+
+    <div class="content">
+      <div class="header">
+        <h1>⚙️ SentinelTray Settings</h1>
+        <p id="status-text">Loading settings...</p>
+      </div>
+
+      <!-- Monitoring Tab -->
+      <div id="monitoring" class="settings-pane active">
+        <div class="setting-group">
+          <h3>🎯 Monitoring Features</h3>
+
+          <div class="setting-item">
+            <div class="setting-label">
+              <span class="setting-name">Monitor Network Traffic</span>
+              <span class="setting-desc">Scan outbound requests for secrets (pipelock proxy)</span>
+            </div>
+            <button class="toggle active" id="toggle-networkTraffic"></button>
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-label">
+              <span class="setting-name">Monitor File Access</span>
+              <span class="setting-desc">Alert when sensitive files are accessed</span>
+            </div>
+            <button class="toggle active" id="toggle-fileAccess"></button>
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-label">
+              <span class="setting-name">Monitor File Deletion</span>
+              <span class="setting-desc">Alert when files are deleted</span>
+            </div>
+            <button class="toggle active" id="toggle-fileDeletetion"></button>
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-label">
+              <span class="setting-name">Track Running Tools</span>
+              <span class="setting-desc">Monitor which AI tools are currently running</span>
+            </div>
+            <button class="toggle active" id="toggle-processTracking"></button>
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <h3>📁 File Paths to Monitor</h3>
+
+          <div class="setting-item">
+            <div class="setting-label">
+              <span class="setting-name">SSH Keys (~/.ssh/)</span>
+              <span class="setting-desc">Alert if private keys are accessed</span>
+            </div>
+            <button class="toggle active" id="toggle-sshKeys"></button>
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-label">
+              <span class="setting-name">API Tokens (~/.env, ~/.config)</span>
+              <span class="setting-desc">Alert on .env and config file access</span>
+            </div>
+            <button class="toggle active" id="toggle-apiTokens"></button>
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-label">
+              <span class="setting-name">Documents (~/Documents, etc.)</span>
+              <span class="setting-desc">Monitor Documents, Downloads, Desktop</span>
+            </div>
+            <button class="toggle active" id="toggle-documents"></button>
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-label">
+              <span class="setting-name">Contacts (AddressBook)</span>
+              <span class="setting-desc">Alert if Address Book is accessed</span>
+            </div>
+            <button class="toggle active" id="toggle-contacts"></button>
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <h3>🤖 AI Tools to Monitor</h3>
+
+          <div class="setting-item">
+            <div class="setting-label">
+              <span class="setting-name">Claude Code</span>
+            </div>
+            <button class="toggle active" id="toggle-claude"></button>
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-label">
+              <span class="setting-name">Cursor</span>
+            </div>
+            <button class="toggle active" id="toggle-cursor"></button>
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-label">
+              <span class="setting-name">GitHub Copilot</span>
+            </div>
+            <button class="toggle active" id="toggle-copilot"></button>
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-label">
+              <span class="setting-name">Windsurf</span>
+            </div>
+            <button class="toggle active" id="toggle-windsurf"></button>
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-label">
+              <span class="setting-name">Codeium</span>
+            </div>
+            <button class="toggle active" id="toggle-codeium"></button>
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-label">
+              <span class="setting-name">Continue</span>
+            </div>
+            <button class="toggle active" id="toggle-continue"></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Alerts Tab -->
+      <div id="alerts" class="settings-pane">
+        <div class="setting-group">
+          <h3>🔔 Alert Notifications</h3>
+
+          <div class="setting-item">
+            <div class="setting-label">
+              <span class="setting-name">Show Notifications</span>
+              <span class="setting-desc">Send macOS notifications for alerts</span>
+            </div>
+            <button class="toggle active" id="toggle-showNotifications"></button>
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-label">
+              <span class="setting-name">Sound Enabled</span>
+              <span class="setting-desc">Play sound on alert</span>
+            </div>
+            <button class="toggle active" id="toggle-soundEnabled"></button>
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-label">
+              <span class="setting-name">Auto-open Popup</span>
+              <span class="setting-desc">Open alert window on critical alerts</span>
+            </div>
+            <button class="toggle active" id="toggle-autoOpenPopup"></button>
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-label">
+              <span class="setting-name">Critical Alerts Only</span>
+              <span class="setting-desc">Only show high/critical severity alerts</span>
+            </div>
+            <button class="toggle" id="toggle-criticalOnly"></button>
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <h3>📊 Alert History</h3>
+
+          <div class="setting-item">
+            <div class="setting-label">
+              <span class="setting-name">Retention Period</span>
+              <span class="setting-desc">Keep alerts for (days)</span>
+            </div>
+            <input type="number" id="input-retentionDays" value="30" min="1" max="365" style="width: 60px;">
+          </div>
+
+          <div class="button-group">
+            <button class="btn btn-secondary" onclick="clearAlerts()">Clear Old Alerts</button>
+            <button class="btn btn-danger" onclick="clearAllAlerts()">Clear All</button>
+          </div>
+
+          <div class="status" id="clear-status" style="display: none;"></div>
+        </div>
+      </div>
+
+      <!-- DLP Tab -->
+      <div id="dlp" class="settings-pane">
+        <div class="setting-group">
+          <h3>🔐 DLP Detection Mode</h3>
+
+          <div class="setting-item">
+            <div class="setting-label">
+              <span class="setting-name">Detection Sensitivity</span>
+              <span class="setting-desc">Choose how aggressively to detect secrets</span>
+            </div>
+          </div>
+
+          <div class="mode-selector">
+            <button class="mode-btn active" onclick="setDlpMode('strict')">Strict</button>
+            <button class="mode-btn active" onclick="setDlpMode('balanced')">Balanced</button>
+            <button class="mode-btn" onclick="setDlpMode('audit')">Audit</button>
+          </div>
+
+          <div style="margin-top: 12px; font-size: 11px; color: #666;">
+            <p><strong>Strict:</strong> Maximum sensitivity, may have false positives</p>
+            <p><strong>Balanced:</strong> Default - catches most real secrets</p>
+            <p><strong>Audit:</strong> Log only, don't block</p>
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <h3>⚙️ DLP Rules</h3>
+
+          <div class="setting-item">
+            <div class="setting-label">
+              <span class="setting-name">Block Secret Requests</span>
+              <span class="setting-desc">Block requests containing detected secrets</span>
+            </div>
+            <button class="toggle active" id="toggle-blockSecrets"></button>
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-label">
+              <span class="setting-name">Log Only Mode</span>
+              <span class="setting-desc">Log secrets without blocking (for testing)</span>
+            </div>
+            <button class="toggle" id="toggle-logOnly"></button>
+          </div>
+
+          <div class="status" id="dlp-status">Using 47 built-in DLP patterns</div>
+        </div>
+      </div>
+
+      <!-- Network Tab -->
+      <div id="network" class="settings-pane">
+        <div class="setting-group">
+          <h3>🌐 Network Configuration</h3>
+
+          <div class="setting-item">
+            <div class="setting-label">
+              <span class="setting-name">Proxy Port</span>
+              <span class="setting-desc">pipelock proxy listening port</span>
+            </div>
+            <input type="number" id="input-proxyPort" value="8888" min="1024" max="65535" style="width: 80px;">
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-label">
+              <span class="setting-name">Webhook Port</span>
+              <span class="setting-desc">Webhook receiver port</span>
+            </div>
+            <input type="number" id="input-webhookPort" value="7890" min="1024" max="65535" style="width: 80px;">
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-label">
+              <span class="setting-name">Kill Switch Port</span>
+              <span class="setting-desc">Emergency control API port</span>
+            </div>
+            <input type="number" id="input-killSwitchPort" value="9090" min="1024" max="65535" style="width: 80px;">
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-label">
+              <span class="setting-name">Block All by Default</span>
+              <span class="setting-desc">Start with all traffic blocked</span>
+            </div>
+            <button class="toggle" id="toggle-blockAllByDefault"></button>
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <h3>✅ Allowed Domains (Bypass DLP)</h3>
+          <div id="allowed-domains-list"></div>
+
+          <div class="add-item-group">
+            <input type="text" id="input-newDomain" class="add-input" placeholder="api.example.com">
+            <button class="btn btn-primary" onclick="addAllowedDomain()">Add</button>
+          </div>
+
+          <div class="status" id="domain-status" style="display: none;"></div>
+        </div>
+      </div>
+
+      <!-- Performance Tab -->
+      <div id="performance" class="settings-pane">
+        <div class="setting-group">
+          <h3>⚡ Performance Tuning</h3>
+
+          <div class="setting-item">
+            <div class="setting-label">
+              <span class="setting-name">File Watcher Enabled</span>
+              <span class="setting-desc">Monitor file system events</span>
+            </div>
+            <button class="toggle active" id="toggle-fileWatcherEnabled"></button>
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-label">
+              <span class="setting-name">Process Check Interval</span>
+              <span class="setting-desc">How often to check running tools (ms)</span>
+            </div>
+            <input type="number" id="input-processMonitorInterval" value="5000" min="1000" max="30000" step="1000" style="width: 80px;">
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-label">
+              <span class="setting-name">Alert Dedup Window</span>
+              <span class="setting-desc">Prevent duplicate alerts (ms)</span>
+            </div>
+            <input type="number" id="input-alertDedupeWindow" value="30000" min="5000" max="60000" step="5000" style="width: 80px;">
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-label">
+              <span class="setting-name">Max Stored Alerts</span>
+              <span class="setting-desc">Keep this many alerts in history</span>
+            </div>
+            <input type="number" id="input-maxStoredAlerts" value="500" min="100" max="5000" step="100" style="width: 80px;">
+          </div>
+        </div>
+      </div>
+
+      <!-- UI Tab -->
+      <div id="ui" class="settings-pane">
+        <div class="setting-group">
+          <h3>🎨 User Interface</h3>
+
+          <div class="setting-item">
+            <div class="setting-label">
+              <span class="setting-name">Dark Mode</span>
+              <span class="setting-desc">Use dark theme (coming soon)</span>
+            </div>
+            <button class="toggle" id="toggle-darkMode" disabled></button>
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-label">
+              <span class="setting-name">Auto-launch on Startup</span>
+              <span class="setting-desc">Start SentinelTray when Mac boots</span>
+            </div>
+            <button class="toggle active" id="toggle-autoLaunchOnStartup"></button>
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-label">
+              <span class="setting-name">Minimize to Tray</span>
+              <span class="setting-desc">Close button minimizes instead of quitting</span>
+            </div>
+            <button class="toggle active" id="toggle-minimizeToTray"></button>
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-label">
+              <span class="setting-name">Settings Always on Top</span>
+              <span class="setting-desc">Keep this window above others</span>
+            </div>
+            <button class="toggle" id="toggle-alwaysOnTop"></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- About Tab -->
+      <div id="about" class="settings-pane">
+        <div class="setting-group">
+          <h3>ℹ️ About SentinelTray</h3>
+
+          <div style="font-size: 13px; color: #666; line-height: 1.6;">
+            <p><strong>Version:</strong> 0.1.0</p>
+            <p><strong>Electron:</strong> 28.0.0</p>
+            <p><strong>pipelock:</strong> Latest (auto-downloaded)</p>
+
+            <h4 style="margin-top: 16px;">Key Features:</h4>
+            <ul style="margin-left: 16px;">
+              <li>🔐 47 DLP patterns for secret detection</li>
+              <li>📁 File system monitoring</li>
+              <li>🤖 AI tool process tracking</li>
+              <li>🔔 Native macOS notifications</li>
+              <li>🚨 Emergency kill switch</li>
+            </ul>
+
+            <h4 style="margin-top: 16px;">Resources:</h4>
+            <p>
+              <a href="#" onclick="openUrl('https://github.com/luckyPipewrench/pipelock')">pipelock GitHub</a> •
+              <a href="#" onclick="openUrl('https://github.com/anthropics/claude-code')">Claude Code</a>
+            </p>
+
+            <p style="margin-top: 16px; font-size: 11px; color: #999;">
+              Built with ❤️ for AI safety
+            </p>
+          </div>
+
+          <div class="button-group" style="margin-top: 16px;">
+            <button class="btn btn-secondary" onclick="resetToDefaults()">Reset to Defaults</button>
+            <button class="btn btn-secondary" onclick="exportSettings()">Export Settings</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentSettings = null;
+
+    // Load settings on startup
+    async function loadSettings() {
+      currentSettings = await window.electronAPI.getSettings();
+      populateUI();
+    }
+
+    // Switch between tabs
+    function switchTab(tabName) {
+      // Hide all panes
+      document.querySelectorAll('.settings-pane').forEach(p => {
+        p.classList.remove('active');
+      });
+
+      // Remove active class from sidebar
+      document.querySelectorAll('.sidebar-item').forEach(i => {
+        i.classList.remove('active');
+      });
+
+      // Show selected pane
+      document.getElementById(tabName).classList.add('active');
+
+      // Highlight sidebar item
+      event.target.classList.add('active');
+    }
+
+    // Populate UI from settings
+    function populateUI() {
+      if (!currentSettings) return;
+
+      // Monitoring toggles
+      Object.entries(currentSettings.monitoring).forEach(([key, value]) => {
+        const btn = document.getElementById(`toggle-${key}`);
+        if (btn) toggleButton(btn, value, false);
+      });
+
+      // Watch paths
+      Object.entries(currentSettings.watchPaths).forEach(([key, value]) => {
+        if (key === 'custom') return;
+        const btn = document.getElementById(`toggle-${key}`);
+        if (btn) toggleButton(btn, value, false);
+      });
+
+      // AI tools
+      Object.entries(currentSettings.aiTools).forEach(([key, value]) => {
+        if (key === 'custom') return;
+        const btn = document.getElementById(`toggle-${key}`);
+        if (btn) toggleButton(btn, value, false);
+      });
+
+      // Alert settings
+      Object.entries(currentSettings.alerts).forEach(([key, value]) => {
+        if (typeof value === 'boolean') {
+          const btn = document.getElementById(`toggle-${key}`);
+          if (btn) toggleButton(btn, value, false);
+        }
+        const input = document.getElementById(`input-${key}`);
+        if (input) input.value = value;
+      });
+
+      // DLP settings
+      const dlpMode = currentSettings.dlp.mode;
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.textContent.toLowerCase() === dlpMode);
+      });
+      toggleButton(document.getElementById('toggle-blockSecrets'), currentSettings.dlp.blockSecrets, false);
+      toggleButton(document.getElementById('toggle-logOnly'), currentSettings.dlp.logOnly, false);
+
+      // Network settings
+      Object.entries(currentSettings.network).forEach(([key, value]) => {
+        if (typeof value === 'boolean') {
+          const btn = document.getElementById(`toggle-${key}`);
+          if (btn) toggleButton(btn, value, false);
+        }
+        const input = document.getElementById(`input-${key}`);
+        if (input) input.value = value;
+      });
+
+      // UI settings
+      Object.entries(currentSettings.ui).forEach(([key, value]) => {
+        const btn = document.getElementById(`toggle-${key}`);
+        if (btn) toggleButton(btn, value, false);
+      });
+
+      // Update allowed domains list
+      updateAllowedDomainsList();
+    }
+
+    // Toggle button state
+    function toggleButton(btn, state, save = true) {
+      if (!btn) return;
+      btn.classList.toggle('active', state);
+      if (save) saveSetting(btn.id, state);
+    }
+
+    // Save setting
+    async function saveSetting(id, value) {
+      const settingKey = id.replace(/^toggle-|^input-/, '');
+      await window.electronAPI.saveSetting(settingKey, value);
+    }
+
+    // Set DLP mode
+    async function setDlpMode(mode) {
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.textContent.toLowerCase() === mode);
+      });
+      await window.electronAPI.setDlpMode(mode);
+    }
+
+    // Update allowed domains list
+    function updateAllowedDomainsList() {
+      const list = document.getElementById('allowed-domains-list');
+      list.innerHTML = '';
+      currentSettings.network.allowedDomains.forEach(domain => {
+        const tag = document.createElement('div');
+        tag.className = 'tag';
+        tag.innerHTML = `
+          ${domain}
+          <button onclick="removeAllowedDomain('${domain}')">✕</button>
+        `;
+        list.appendChild(tag);
+      });
+    }
+
+    // Add allowed domain
+    async function addAllowedDomain() {
+      const input = document.getElementById('input-newDomain');
+      const domain = input.value.trim();
+
+      if (!domain) {
+        showStatus('domain-status', 'Enter a domain name', 'error');
+        return;
+      }
+
+      await window.electronAPI.addAllowedDomain(domain);
+      currentSettings.network.allowedDomains.push(domain);
+      updateAllowedDomainsList();
+      input.value = '';
+      showStatus('domain-status', `Added ${domain}`, 'success');
+    }
+
+    // Remove allowed domain
+    async function removeAllowedDomain(domain) {
+      await window.electronAPI.removeAllowedDomain(domain);
+      currentSettings.network.allowedDomains = currentSettings.network.allowedDomains.filter(d => d !== domain);
+      updateAllowedDomainsList();
+    }
+
+    // Clear alerts
+    function clearAlerts() {
+      if (confirm('Clear old alerts?')) {
+        window.electronAPI.clearAlerts();
+        showStatus('clear-status', 'Old alerts cleared', 'success');
+      }
+    }
+
+    // Clear all alerts
+    function clearAllAlerts() {
+      if (confirm('Clear ALL alerts? This cannot be undone.')) {
+        window.electronAPI.clearAllAlerts();
+        showStatus('clear-status', 'All alerts cleared', 'success');
+      }
+    }
+
+    // Show status message
+    function showStatus(elementId, message, type = 'info') {
+      const el = document.getElementById(elementId);
+      if (el) {
+        el.textContent = message;
+        el.className = `status ${type}`;
+        el.style.display = 'block';
+        setTimeout(() => {
+          el.style.display = 'none';
+        }, 3000);
+      }
+    }
+
+    // Reset to defaults
+    function resetToDefaults() {
+      if (confirm('Reset all settings to defaults? This cannot be undone.')) {
+        window.electronAPI.resetSettings();
+        loadSettings();
+        showStatus('clear-status', 'Settings reset to defaults', 'success');
+      }
+    }
+
+    // Export settings
+    function exportSettings() {
+      const json = JSON.stringify(currentSettings, null, 2);
+      window.electronAPI.exportSettings(json);
+    }
+
+    // Open URL
+    function openUrl(url) {
+      window.electronAPI.openUrl(url);
+    }
+
+    // Load settings on page load
+    loadSettings();
+  </script>
+</body>
+</html>

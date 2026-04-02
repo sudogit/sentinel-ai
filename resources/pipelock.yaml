@@ -1,0 +1,18 @@
+mode: balanced
+forward_proxy:
+  enabled: true
+api_listen: ":9090"
+event_emission:
+  webhook:
+    url: http://127.0.0.1:7890/pipelock-events
+    method: POST
+    headers:
+      Content-Type: application/json
+allowed_domains:
+  - api.anthropic.com
+  - api.openai.com
+  - api.github.com
+  - platform.openai.com
+  - api.claude.ai
+  - claude.ai
+dlp_patterns: []

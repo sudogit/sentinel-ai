@@ -52,44 +52,50 @@ async function initialize() {
   console.log('✅ Tray icon created');
   console.log('💡 Click the 🛡️ shield in menu bar to view alerts in dropdown');
 
-  // Start services in background (don't block on initialization)
+  // Start webhook server FIRST (no deps)
   try {
-    await pipelockManager.start();
     await webhookServer.start();
-    fileWatcher.start();
-    processMonitor.start();
-
-    console.log('✅ All services started');
-
-    // Wire up events
-    fileWatcher.on('file-change', (event) => {
-      const hasRunningTool = alertEngine.hasRunningAiTools();
-      alertEngine.handleFileWatcherEvent(event, hasRunningTool);
-    });
-
-    processMonitor.on('process-change', (event) => {
-      alertEngine.handleProcessEvent(event);
-      console.log(`Process event: ${event.type} (${event.processName})`);
-    });
-
-    webhookServer.on('pipelock-event', (event) => {
-      alertEngine.handlePipelockEvent(event);
-    });
-
-    alertEngine.on('alert', (alert) => {
-      console.log(`🚨 Alert: ${alert.type} - ${alert.message}`);
-      trayManager.updateAlert(alert);
-      showAlertNotification(alert);
-    });
-
-    // Setup shell proxy on first launch
-    await setupShellProxy();
-
+    console.log('✅ Webhook server started on :7890');
   } catch (err) {
-    console.error('Failed to initialize services:', err);
-    console.error('Tray will continue running for manual control');
-    // Don't shutdown - let tray stay visible for user control
+    console.error('Failed to start webhook server:', err);
   }
+
+  // Wire up events immediately
+  fileWatcher.on('file-change', (event) => {
+    const hasRunningTool = alertEngine.hasRunningAiTools();
+    alertEngine.handleFileWatcherEvent(event, hasRunningTool);
+  });
+
+  processMonitor.on('process-change', (event) => {
+    alertEngine.handleProcessEvent(event);
+    console.log(`Process event: ${event.type} (${event.processName})`);
+  });
+
+  webhookServer.on('pipelock-event', (event) => {
+    console.log(`📨 Webhook event received: ${event.type}`);
+    alertEngine.handlePipelockEvent(event);
+  });
+
+  alertEngine.on('alert', (alert) => {
+    console.log(`🚨 Alert: ${alert.type} - ${alert.message}`);
+    trayManager.updateAlert(alert);
+    showAlertNotification(alert);
+  });
+
+  // Start other services in background (don't block)
+  fileWatcher.start();
+  processMonitor.start();
+  console.log('✅ File watcher and process monitor started');
+
+  // Start pipelock in background
+  pipelockManager.start().catch(err => {
+    console.error('Failed to start pipelock:', err);
+  });
+
+  // Setup shell proxy
+  setupShellProxy().catch(err => {
+    console.error('Failed to setup shell proxy:', err);
+  });
 }
 
 function updateTrayAlerts() {

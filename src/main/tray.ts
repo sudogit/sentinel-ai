@@ -7,15 +7,14 @@ export class TrayManager {
   private popupWindow: BrowserWindow | null = null;
   private unreadCount = 0;
   private isKillSwitchActive = false;
+  private alerts: Alert[] = [];
   private onToggleKillSwitch: (active: boolean) => void = () => {};
-  private onViewEvents: () => void = () => {};
   private onQuit: () => void = () => {};
 
   constructor(private onToggleKillSwitch_: (active: boolean) => void,
               private onViewEvents_: () => void,
               private onQuit_: () => void) {
     this.onToggleKillSwitch = onToggleKillSwitch_;
-    this.onViewEvents = onViewEvents_;
     this.onQuit = onQuit_;
   }
 
@@ -36,10 +35,22 @@ export class TrayManager {
   }
 
   updateAlert(alert: Alert): void {
+    // Add to front of alerts list
+    this.alerts.unshift(alert);
+    // Keep only last 10 alerts
+    if (this.alerts.length > 10) {
+      this.alerts = this.alerts.slice(0, 10);
+    }
+
     if (!alert.read) {
       this.unreadCount++;
     }
     this.updateIcon();
+    this.updateMenu();
+  }
+
+  setAlerts(alerts: Alert[]): void {
+    this.alerts = alerts.slice(0, 10);
     this.updateMenu();
   }
 
@@ -73,26 +84,45 @@ export class TrayManager {
     const status = this.isKillSwitchActive ? 'BLOCKED' : 'Active';
     const killSwitchLabel = this.isKillSwitchActive ? 'Disable Kill Switch' : 'Enable Kill Switch';
 
-    const menu = Menu.buildFromTemplate([
+    const template: any[] = [
       {
         label: `SentinelTray — ${status}`,
         enabled: false
       },
-      { type: 'separator' },
-      {
-        label: `View Events (${this.unreadCount} unread)`,
-        click: () => this.onViewEvents()
-      },
+      { type: 'separator' }
+    ];
+
+    // Add recent alerts to menu
+    if (this.alerts.length > 0) {
+      template.push({
+        label: '📋 Recent Alerts',
+        enabled: false
+      });
+
+      this.alerts.slice(0, 5).forEach((alert) => {
+        const icon = this.getSeverityIcon(alert.severity);
+        const time = new Date(alert.timestamp).toLocaleTimeString();
+        template.push({
+          label: `${icon} ${alert.type} - ${time}`,
+          sublabel: alert.message.substring(0, 40),
+          enabled: false
+        });
+      });
+
+      template.push({ type: 'separator' });
+    } else {
+      template.push({
+        label: '✅ No alerts',
+        enabled: false
+      });
+      template.push({ type: 'separator' });
+    }
+
+    template.push(
       {
         label: killSwitchLabel,
         click: () => {
           this.onToggleKillSwitch(!this.isKillSwitchActive);
-        }
-      },
-      {
-        label: 'Settings',
-        click: () => {
-          // TODO: Open settings window
         }
       },
       { type: 'separator' },
@@ -100,15 +130,27 @@ export class TrayManager {
         label: 'Quit',
         click: () => this.onQuit()
       }
-    ]);
+    );
 
+    const menu = Menu.buildFromTemplate(template);
     this.tray.setContextMenu(menu);
+  }
+
+  private getSeverityIcon(severity: string): string {
+    switch (severity) {
+      case 'critical': return '🔴';
+      case 'high': return '🟠';
+      case 'medium': return '🟡';
+      case 'info': return '🔵';
+      default: return '⚪';
+    }
   }
 
   private setupClick(): void {
     if (!this.tray) return;
+    // Click to show menu - handled automatically by Electron
     this.tray.on('click', () => {
-      this.onViewEvents();
+      // Menu will be shown automatically
     });
   }
 

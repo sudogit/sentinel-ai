@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain } from 'electron';
+import { app, ipcMain } from 'electron';
 import { join } from 'path';
 import { PipelockManager } from './pipelock-manager';
 import { FileWatcher } from './file-watcher';
@@ -16,7 +16,6 @@ let processMonitor: ProcessMonitor;
 let webhookServer: WebhookServer;
 let alertEngine: AlertEngine;
 let trayManager: TrayManager;
-let eventWindow: BrowserWindow | null = null;
 let isKillSwitchActive = false;
 
 const store = new Store();
@@ -46,16 +45,12 @@ async function initialize() {
   // Setup tray FIRST so user sees something immediately
   trayManager = new TrayManager(
     (active) => handleKillSwitch(active),
-    () => showEventWindow(),
+    () => {}, // No longer needed
     () => shutdown()
   );
   trayManager.create();
   console.log('✅ Tray icon created');
-
-  // Open event window immediately so user sees something
-  setTimeout(() => {
-    showEventWindow();
-  }, 500);
+  console.log('💡 Click the 🛡️ shield in menu bar to view alerts in dropdown');
 
   // Start services in background (don't block on initialization)
   try {
@@ -85,16 +80,6 @@ async function initialize() {
       console.log(`🚨 Alert: ${alert.type} - ${alert.message}`);
       trayManager.updateAlert(alert);
       showAlertNotification(alert);
-
-      // Notify renderer if window is open
-      if (eventWindow && !eventWindow.isDestroyed()) {
-        eventWindow.webContents.send('new-alert', alert);
-      }
-
-      // Auto-open popup for critical alerts
-      if (alert.severity === 'critical' || alert.severity === 'high') {
-        showEventWindow();
-      }
     });
 
     // Setup shell proxy on first launch
@@ -107,42 +92,10 @@ async function initialize() {
   }
 }
 
-function showEventWindow() {
-  if (eventWindow) {
-    eventWindow.show();
-    eventWindow.focus();
-    return;
-  }
-
-  eventWindow = new BrowserWindow({
-    width: 500,
-    height: 700,
-    webPreferences: {
-      preload: join(__dirname, 'preload.js'),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true
-    },
-    show: false
-  });
-
-  // Always use file:// URL for HTML files
-  const url = `file://${join(__dirname, '..', 'renderer', 'index.html')}`;
-
-  eventWindow.loadURL(url).catch(err => {
-    console.error('Failed to load event window:', err);
-    eventWindow?.webContents.openDevTools();
-  });
-  eventWindow.show();
-  eventWindow.webContents.openDevTools();
-
-  eventWindow.on('closed', () => {
-    eventWindow = null;
-  });
-
-  // Reset unread count when window is shown
-  alertEngine.getAlerts().forEach(a => alertEngine.markAlertAsRead(a.id));
-  trayManager.resetUnreadCount();
+function updateTrayAlerts() {
+  // Update tray with latest alerts
+  const alerts = alertEngine.getAlerts();
+  trayManager.setAlerts(alerts);
 }
 
 async function handleKillSwitch(active: boolean) {
@@ -163,10 +116,6 @@ async function shutdown() {
   await pipelockManager.stop();
 
   trayManager.destroy();
-
-  if (eventWindow) {
-    eventWindow.destroy();
-  }
 
   app.quit();
 }

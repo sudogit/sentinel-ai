@@ -95,17 +95,63 @@ export class TrayManager {
     // Add recent alerts to menu
     if (this.alerts.length > 0) {
       template.push({
-        label: '📋 Recent Alerts',
+        label: `📋 Recent Alerts (${this.alerts.length})`,
         enabled: false
       });
 
       this.alerts.slice(0, 5).forEach((alert) => {
         const icon = this.getSeverityIcon(alert.severity);
         const time = new Date(alert.timestamp).toLocaleTimeString();
+        const source = this.getAlertSource(alert.details);
+
         template.push({
-          label: `${icon} ${alert.type} - ${time}`,
-          sublabel: alert.message.substring(0, 40),
-          enabled: false
+          label: `${icon} ${alert.type}`,
+          sublabel: `${source} @ ${time}`,
+          submenu: [
+            {
+              label: '📝 Details',
+              enabled: false
+            },
+            {
+              label: `Type: ${alert.type}`,
+              enabled: false
+            },
+            {
+              label: `Severity: ${alert.severity.toUpperCase()}`,
+              enabled: false
+            },
+            {
+              label: `Time: ${new Date(alert.timestamp).toLocaleString()}`,
+              enabled: false
+            },
+            { type: 'separator' },
+            {
+              label: `📍 Source: ${source}`,
+              enabled: false
+            },
+            {
+              label: `ℹ️ ${alert.message}`,
+              enabled: false
+            },
+            ...(alert.details.pattern ? [
+              {
+                label: `🔍 Pattern: ${alert.details.pattern}`,
+                enabled: false
+              }
+            ] : []),
+            ...(alert.details.url ? [
+              {
+                label: `🔗 URL: ${alert.details.url.substring(0, 50)}${alert.details.url.length > 50 ? '...' : ''}`,
+                enabled: false
+              }
+            ] : []),
+            ...(alert.details.domain ? [
+              {
+                label: `🌐 Domain: ${alert.details.domain}`,
+                enabled: false
+              }
+            ] : [])
+          ]
         });
       });
 
@@ -134,6 +180,20 @@ export class TrayManager {
 
     const menu = Menu.buildFromTemplate(template);
     this.tray.setContextMenu(menu);
+  }
+
+  private getAlertSource(details: any): string {
+    if (details.url) {
+      try {
+        const url = new URL(details.url);
+        return url.hostname;
+      } catch {
+        return details.url.substring(0, 30);
+      }
+    }
+    if (details.domain) return details.domain;
+    if (details.path) return details.path.substring(0, 40);
+    return 'Unknown';
   }
 
   private getSeverityIcon(severity: string): string {

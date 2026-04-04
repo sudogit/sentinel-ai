@@ -53,8 +53,8 @@ export class PipelockManager {
       }, 3000);
     });
 
-    // Wait for health check
-    await this.waitForReady(30000);
+    // Wait for health check (60 second timeout)
+    await this.waitForReady(60000);
     this.isRunning = true;
   }
 

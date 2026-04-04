@@ -20,27 +20,19 @@ export class TrayManager {
   }
 
   create(): void {
-    // Try to load icon, fallback to emoji if not found
-    let iconPath = join(__dirname, '..', '..', 'resources', 'icons', 'tray-safe.png');
+    // Create a simple 1x1 transparent image as base
+    const { nativeImage } = require('electron');
+    const img = nativeImage.createEmpty();
 
-    if (app.isPackaged) {
-      iconPath = join(process.resourcesPath, 'icons', 'tray-safe.png');
-    }
+    this.tray = new Tray(img);
 
-    try {
-      this.tray = new Tray(iconPath);
-    } catch (err) {
-      console.log('TrayManager: icon not found, using default');
-      // Create a 1x1 transparent image as fallback
-      const { nativeImage } = require('electron');
-      const emptyImage = nativeImage.createEmpty();
-      this.tray = new Tray(emptyImage);
-    }
+    // Set title to make it visible in menu bar (since image doesn't work well)
+    this.tray.setTitle('🛡️');
 
     this.updateMenu();
     this.setupClick();
 
-    console.log('TrayManager: created');
+    console.log('TrayManager: created with title indicator');
   }
 
   updateAlert(alert: Alert): void {
@@ -60,22 +52,18 @@ export class TrayManager {
   private updateIcon(): void {
     if (!this.tray) return;
 
-    let iconName = 'tray-safe.png';
+    // Update title to show status
+    let title = '🛡️';
     if (this.isKillSwitchActive) {
-      iconName = 'tray-blocked.png';
+      title = '🚫';
     } else if (this.unreadCount > 0) {
-      iconName = 'tray-alert.png';
-    }
-
-    let iconPath = join(__dirname, '..', '..', 'resources', 'icons', iconName);
-    if (app.isPackaged) {
-      iconPath = join(process.resourcesPath, 'icons', iconName);
+      title = '⚠️';
     }
 
     try {
-      this.tray.setImage(iconPath);
+      this.tray.setTitle(title);
     } catch (err) {
-      console.error('Failed to update tray icon:', err);
+      console.error('Failed to update tray title:', err);
     }
   }
 

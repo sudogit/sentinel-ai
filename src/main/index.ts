@@ -43,16 +43,22 @@ async function initialize() {
   webhookServer = new WebhookServer(7890);
   alertEngine = new AlertEngine();
 
-  // Setup tray
+  // Setup tray FIRST so user sees something immediately
   trayManager = new TrayManager(
     (active) => handleKillSwitch(active),
     () => showEventWindow(),
     () => shutdown()
   );
   trayManager.create();
+  console.log('✅ Tray icon created');
 
+  // Open event window immediately so user sees something
+  setTimeout(() => {
+    showEventWindow();
+  }, 500);
+
+  // Start services in background (don't block on initialization)
   try {
-    // Start services
     await pipelockManager.start();
     await webhookServer.start();
     fileWatcher.start();
@@ -96,7 +102,8 @@ async function initialize() {
 
   } catch (err) {
     console.error('Failed to initialize services:', err);
-    await shutdown();
+    console.error('Tray will continue running for manual control');
+    // Don't shutdown - let tray stay visible for user control
   }
 }
 
@@ -108,8 +115,8 @@ function showEventWindow() {
   }
 
   eventWindow = new BrowserWindow({
-    width: 400,
-    height: 600,
+    width: 500,
+    height: 700,
     webPreferences: {
       preload: join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -119,13 +126,15 @@ function showEventWindow() {
     show: false
   });
 
-  const isDev = !app.isPackaged;
-  const url = isDev
-    ? 'http://localhost:3000'
-    : `file://${join(__dirname, '..', 'renderer', 'index.html')}`;
+  // Always use file:// URL for HTML files
+  const url = `file://${join(__dirname, '..', 'renderer', 'index.html')}`;
 
-  eventWindow.loadURL(url).catch(err => console.error('Failed to load event window:', err));
+  eventWindow.loadURL(url).catch(err => {
+    console.error('Failed to load event window:', err);
+    eventWindow?.webContents.openDevTools();
+  });
   eventWindow.show();
+  eventWindow.webContents.openDevTools();
 
   eventWindow.on('closed', () => {
     eventWindow = null;

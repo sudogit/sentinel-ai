@@ -1,0 +1,61 @@
+# DLP Pattern Configuration
+# Control which sensitive data patterns are monitored
+# Changes auto-apply (hot-reload enabled)
+
+dlp:
+  # Global sensitivity mode: strict / balanced / audit
+  mode: balanced
+
+  # Built-in Pattern Categories (enable/disable)
+  enabled_patterns:
+
+    # === CREDENTIALS & TOKENS (ENABLED) ===
+    api_keys: true                    # OpenAI, Anthropic, GitHub, AWS
+    private_keys: true                # RSA, EC, SSH keys (-----BEGIN)
+    database_passwords: true          # SQL connection strings
+    jwt_tokens: true                  # eyJhbGc... format
+    oauth_tokens: true                # Bearer tokens, refresh tokens
+    git_credentials: true             # GitHub, GitLab tokens
+
+    # === FINANCIAL DATA ===
+    credit_cards: false               # Visa, Mastercard, Amex (disabled - high FP)
+    bank_routing: false               # US routing numbers
+    iban_swift: false                 # International banking
+
+    # === PERSONAL IDENTIFIERS ===
+    ssn: false                        # Social Security Numbers XXX-XX-XXXX
+    phone_numbers: false              # US/International phone formats
+    email_addresses: false            # user@domain.com
+    passport_license: false           # Document IDs
+
+    # === HIGH ENTROPY SECRETS ===
+    high_entropy_strings: true        # Random tokens >20 chars
+
+    # === CLOUD & SERVICES ===
+    aws_keys: true                    # AKIA... + secret patterns
+    gcp_service_accounts: true        # GCP JSON private_key
+    azure_keys: true                  # Azure key vault
+    slack_tokens: true                # xoxb, xoxp tokens
+    npm_tokens: true                  # npm_... format
+    docker_registry: true             # Docker credentials
+
+  # === CUSTOM PATTERNS (User-Defined) ===
+  # Add your own regex patterns to protect custom data
+  custom_patterns: []
+
+  # Example custom patterns (uncomment to use):
+  # custom_patterns:
+  #   - name: "Internal API Key"
+  #     pattern: "x-internal-key-[a-zA-Z0-9]{32}"
+  #     severity: "high"
+  #     description: "Company internal API key format"
+  #
+  #   - name: "Employee ID"
+  #     pattern: "EMP[0-9]{6}"
+  #     severity: "medium"
+  #     description: "Company employee ID format"
+  #
+  #   - name: "Database Host"
+  #     pattern: "prod-db[a-z0-9]*.internal.company.com"
+  #     severity: "critical"
+  #     description: "Production database hostname"

@@ -6,6 +6,7 @@ import { ProcessMonitor } from './process-monitor';
 import { WebhookServer } from './webhook-server';
 import { AlertEngine } from './alert-engine';
 import { TrayManager } from './tray';
+import { PatternManager } from './pattern-manager';
 import { setupShellProxy } from './shell-setup';
 import { showAlertNotification } from './notifications';
 import Store from 'electron-store';
@@ -16,6 +17,7 @@ let processMonitor: ProcessMonitor;
 let webhookServer: WebhookServer;
 let alertEngine: AlertEngine;
 let trayManager: TrayManager;
+let patternManager: PatternManager;
 let isKillSwitchActive = false;
 
 const store = new Store();
@@ -28,6 +30,15 @@ async function initialize() {
   // Hide from dock on macOS - tray-only app
   if (process.platform === 'darwin') {
     app.dock.hide();
+  }
+
+  // Initialize pattern manager (loads DLP configuration)
+  PatternManager.initializeDefaults();
+  patternManager = new PatternManager();
+  const dlpSummary = patternManager.getSummary();
+  console.log(`📋 DLP Engine: ${dlpSummary.enabledCount} patterns enabled (mode: ${dlpSummary.mode})`);
+  if (dlpSummary.customCount > 0) {
+    console.log(`🔧 Custom patterns: ${dlpSummary.customCount}`);
   }
 
   // Create pipelock config if it doesn't exist

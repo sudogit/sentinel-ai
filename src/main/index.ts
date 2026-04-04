@@ -25,6 +25,11 @@ const configPath = join(userData, 'pipelock.yaml');
 async function initialize() {
   console.log('🚀 Starting SentinelTray...');
 
+  // Hide from dock on macOS - tray-only app
+  if (process.platform === 'darwin') {
+    app.dock.hide();
+  }
+
   // Create pipelock config if it doesn't exist
   const fs = require('fs');
   if (!fs.existsSync(configPath)) {

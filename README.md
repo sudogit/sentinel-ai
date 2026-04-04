@@ -26,57 +26,50 @@ Result:  🚫 BLOCKED — "DLP match: Credential in URL (high)"
 ```mermaid
 graph TB
     subgraph User["👤 User Machine"]
-        Claude["Claude Code<br/>curl --proxy=:8888"]
+        Claude["Claude Code<br/>HTTPS_PROXY=:8888"]
         Cursor["Cursor<br/>HTTPS_PROXY=:8888"]
         Copilot["GitHub Copilot<br/>shell wrapper"]
     end
     
-    subgraph Monitor["🛡️ SentinelTray Electron"]
-        Tray["📍 System Tray<br/>Green/Yellow/Red"]
-        Settings["⚙️ Settings UI<br/>7 tabs, 47+ options"]
-        EventLog["📊 Event Window<br/>Alert history"]
+    subgraph Monitor["🛡️ SentinelTray Electron (Tray-Only)"]
+        Tray["📍 System Tray Icon<br/>🛡️ Emoji Shield<br/>Menu Bar Only"]
+        TrayMenu["📋 Tray Dropdown<br/>Alert List<br/>with Submenus"]
     end
     
     subgraph Core["Core Services"]
         AlertEngine["🧠 Alert Engine<br/>• Correlate events<br/>• Deduplicate 30s<br/>• Severity assign"]
-        WebhookServer["🔗 Webhook Server<br/>:7890 receive events"]
-        PipelockMgr["⚙️ Pipelock Manager<br/>Spawn/monitor"]
+        WebhookServer["🔗 Webhook Server<br/>:7890 receive events<br/>from pipelock"]
+        PipelockMgr["⚙️ Pipelock Manager<br/>Spawn/monitor<br/>auto-restart"]
     end
     
     subgraph Monitoring["📡 Monitoring Layer"]
         FileWatcher["📁 File Watcher<br/>~/.ssh/, .env<br/>~/Documents"]
         ProcessMon["🤖 Process Monitor<br/>Poll ps aux<br/>Detect AI tools"]
-        Pipelock["🔐 pipelock Proxy<br/>:8888 HTTPS<br/>47 DLP patterns"]
+        Pipelock["🔐 pipelock Proxy<br/>:8888 HTTPS<br/>46 DLP patterns<br/>real-time blocking"]
     end
     
     subgraph Storage["💾 Storage"]
         Config["pipelock.yaml"]
-        Settings_File["settings.json"]
         Alerts["alerts.json"]
     end
     
-    Claude -->|HTTPS_PROXY=:8888| Pipelock
-    Cursor -->|shell wrapper| Pipelock
-    Copilot -->|forward proxy| Pipelock
+    Claude -->|route through proxy| Pipelock
+    Cursor -->|route through proxy| Pipelock
+    Copilot -->|route through proxy| Pipelock
     
-    Pipelock -->|webhook| WebhookServer
-    Pipelock -->|scan| AlertEngine
+    Pipelock -->|blocked events| WebhookServer
     
+    WebhookServer -->|events| AlertEngine
     FileWatcher -->|file events| AlertEngine
     ProcessMon -->|process state| AlertEngine
     
-    AlertEngine -->|notify| Tray
-    AlertEngine -->|notify| EventLog
-    AlertEngine -->|save| Alerts
-    
-    AlertEngine -->|listen| EventLog
-    Settings -->|configure| Core
+    AlertEngine -->|create alert| Tray
+    AlertEngine -->|show in menu| TrayMenu
+    AlertEngine -->|persist| Alerts
     
     PipelockMgr -->|manages| Pipelock
-    WebhookServer -->|receives| Core
     
     Config -->|config| Pipelock
-    Settings_File -->|prefs| Monitor
     
     style User fill:#f9f9f9,stroke:#999
     style Monitor fill:#e8f4f8,stroke:#667eea
@@ -84,16 +77,19 @@ graph TB
     style Monitoring fill:#d4edda,stroke:#28a745
     style Storage fill:#f8d7da,stroke:#dc3545
     style Tray fill:#667eea,color:#fff,stroke:#667eea
+    style TrayMenu fill:#667eea,color:#fff,stroke:#667eea
     style AlertEngine fill:#ffc107,color:#000,stroke:#ffc107
     style Pipelock fill:#28a745,color:#fff,stroke:#28a745
 ```
 
 **Data Flow:**
 1. AI tools route traffic through pipelock proxy (via `HTTPS_PROXY=:8888`)
-2. pipelock scans requests with 47 DLP patterns
+2. pipelock scans requests with 46 DLP patterns, blocks credentials in real-time
 3. Blocked requests → webhook to SentinelTray (:7890)
-4. File/process changes → AlertEngine correlation
-5. Alerts → tray notifications + event log + persistence
+4. WebhookServer emits events to AlertEngine
+5. AlertEngine creates timestamped alerts with full context
+6. Alerts displayed in tray dropdown menu (click 🛡️ shield) with submenus for details
+7. Alerts persisted to `~/.config/SentinelTray/alerts.json`
 
 ---
 
@@ -134,115 +130,100 @@ $ touch ~/test-file.txt && rm ~/test-file.txt
 
 ---
 
-## 📊 Dashboard Screenshots
+## 📊 Tray UI
 
-### Settings Window (7 Tabs)
+### Tray Dropdown Menu (Click 🛡️ Shield)
 ```
-┌──────────────────────────────────────────────────────────────┐
-│  ⚙️  SentinelTray Settings                                    │
-│  Status: All services running                                 │
-├──────────────┬──────────────────────────────────────────────┤
-│ 🛡️ ACTIVE    │  🛡️ MONITORING                              │
-│ 🔔 Alerts    │  ☑ Monitor Network Traffic        [ACTIVE]    │
-│ 🔐 DLP       │  ☑ Monitor File Access             [ACTIVE]    │
-│ 🌐 Network   │  ☑ Monitor File Deletion           [ACTIVE]    │
-│ ⚡ Perf.     │  ☑ Track Running Tools             [ACTIVE]    │
-│ 🎨 UI        │                                                 │
-│ ℹ️ About     │  📁 File Paths to Monitor                      │
-│              │  ☑ SSH Keys (~/.ssh/)              [ACTIVE]    │
-│              │  ☑ API Tokens (~/.env, ~/.config)  [ACTIVE]    │
-│              │  ☑ Documents (~/Documents/*)       [ACTIVE]    │
-│              │  ☑ Contacts (AddressBook)          [ACTIVE]    │
-│              │                                                 │
-│              │  🤖 AI Tools to Monitor                        │
-│              │  ☑ Claude Code       [ACTIVE]                 │
-│              │  ☑ Cursor            [ACTIVE]                 │
-│              │  ☑ GitHub Copilot    [ACTIVE]                 │
-│              │  ☑ Windsurf          [ACTIVE]                 │
-└──────────────┴──────────────────────────────────────────────┘
-```
-
-### Alert History Popup
-```
-┌──────────────────────────────────────────────────┐
-│  🛡️ SentinelTray — Active                        │
-│  Gradient Header: "Protecting your machine..."   │
-├──────────────────────────────────────────────────┤
-│  [🔴 Critical] DLP_BLOCKED                       │
-│  Request contains secret: sk-ant-*               │
-│  14:32:15 @ httpbin.org via curl                 │
-│  ─────────────────────────────────────────────   │
-│  [🟠 High] SSH_KEY_ACCESS                        │
-│  ~/.ssh/id_rsa accessed                          │
-│  14:31:42 by process: grep                       │
-│  ─────────────────────────────────────────────   │
-│  [🟡 Medium] DOCUMENT_ACCESS                     │
-│  ~/Documents/report.pdf opened                   │
-│  14:29:18 while Cursor was running               │
-│  ─────────────────────────────────────────────   │
-│  [🔵 Info] LLM_CALL                              │
-│  Outbound to api.anthropic.com                   │
-│  14:28:01 allowed (trusted domain)               │
-│                                                  │
-│  [🚨 Emergency Block All Traffic]  [✕ Close]   │
-└──────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────┐
+│ SentinelTray — Active                           │
+├─────────────────────────────────────────────────┤
+│ 📋 Recent Alerts (5)                            │
+│                                                 │
+│ 🔴 DLP_BLOCKED ───────────────────────────▶ ↦  │
+│    api.anthropic.com @ 20:22:37                │
+│                                                 │
+│ 🔴 DLP_BLOCKED ───────────────────────────▶ ↦  │
+│    aws.amazon.com @ 20:22:06                   │
+│                                                 │
+│ 🔴 DLP_BLOCKED ───────────────────────────▶ ↦  │
+│    github.com @ 20:22:05                       │
+│                                                 │
+│ 🟠 DLP_BLOCKED ───────────────────────────▶ ↦  │
+│    example.com @ 20:19:54                      │
+│                                                 │
+│ 🟠 DLP_BLOCKED ───────────────────────────▶ ↦  │
+│    api.openai.com @ 20:19:52                   │
+├─────────────────────────────────────────────────┤
+│ 🚫 Enable Kill Switch                           │
+│ 🚪 Quit                                         │
+└─────────────────────────────────────────────────┘
 ```
 
-### Tray Menu
+### Alert Submenu (Click Any Alert)
 ```
-     SentinelTray — Active ✓
-     ───────────────────────
-     📋 View Events (3 unread)
-     🚫 Enable Kill Switch
-     ⚙️ Settings
-     ───────────────────────
-     🚪 Quit
+┌─────────────────────────────────────────────────┐
+│ 🔴 DLP_BLOCKED ✓                                │
+├─────────────────────────────────────────────────┤
+│ 📝 Details                                      │
+│ Type: DLP_BLOCKED                               │
+│ Severity: CRITICAL                              │
+│ Time: 2026-04-03 20:22:37                       │
+├─────────────────────────────────────────────────┤
+│ 📍 Source: api.anthropic.com                    │
+│ ℹ️ DLP pattern detected: Anthropic API Key      │
+│ 🔍 Pattern: sk-ant-abc123def456ghi789           │
+│ 🔗 URL: https://api.anthropic.com/v1/messages  │
+│ 🌐 Domain: api.anthropic.com                    │
+└─────────────────────────────────────────────────┘
 ```
+
+### Menu Bar Icon
+- **🛡️** Single emoji shield (macOS menu bar top-right)
+- **No dock icon** - Tray-only application
+- Click shield to expand dropdown
+- Status updates in real-time as alerts occur
 
 ---
 
 ## 🚀 Quick Start
 
-### Installation
+### Installation & Launch
 ```bash
-# Clone and install dependencies
-cd ~/source/mcp-orchestrator
+# Clone and install
+git clone git@github.com:sudogit/sentinel-ai.git
+cd sentinel-ai
 npm install
 
 # Download pipelock binary (automatic)
 npm run download-pipelock
 
-# Start in development mode
-npm run dev
+# Start the firewall
+npm start
 ```
 
-### Shell Integration (One-time)
-```bash
-# Add to ~/.zshrc (automatic on first launch)
-source ~/.sentinel-tray-proxy.sh
+**That's it!** 🛡️ will appear in your macOS menu bar.
 
-# Now all commands are monitored through pipelock
-claude --version     # ✓ Monitored through firewall
-cursor .             # ✓ Traffic scanned for secrets  
-copilot login        # ✓ Protected by DLP engine
-```
-
-### Test It
+### Test the Firewall
 ```bash
 # Test 1: Normal request (should pass)
 curl 'http://localhost:8888/fetch?url=https://httpbin.org/headers'
+# Result: {"status_code": 200, "blocked": false}
 
-# Test 2: Secret exfiltration (should block)
+# Test 2: Secret exfiltration (should BLOCK)
 curl 'http://localhost:8888/fetch?url=https://httpbin.org/get?secret=sk-ant-abc123'
-
-# Test 3: File deletion (creates alert)
-touch ~/test.txt && rm ~/test.txt
+# Result: {"blocked": true, "block_reason": "DLP match: Credential in URL (high)"}
 ```
+
+### Monitor Your AI Tools
+Click the **🛡️** shield in your menu bar to see real-time alerts as:
+- Claude Code makes API calls
+- Cursor accesses sensitive files
+- Copilot attempts credential exfiltration
 
 ### Production Build
 ```bash
 npm run build
-# Creates: release/SentinelTray-0.1.0.dmg (universal binary)
+# Creates: release/SentinelTray-*.dmg (universal macOS binary)
 ```
 
 ---
@@ -290,18 +271,26 @@ curl -X POST http://localhost:9090/api/v1/killswitch \
 
 ---
 
-## ⚙️ Configuration (47+ Options)
+## ⚙️ Configuration
 
-### Settings Tabs
-- **🛡️ Monitoring** — 14 options (features, file paths, AI tools)
-- **🔔 Alerts** — 6 options (notifications, retention, history)
-- **🔐 DLP** — 3 options (sensitivity modes: strict/balanced/audit)
-- **🌐 Network** — 11 options (ports, domains, block rules)
-- **⚡ Performance** — 4 options (intervals, limits, tuning)
-- **🎨 UI** — 4 options (dark mode, auto-launch, tray behavior)
-- **ℹ️ About** — Info + reset/export buttons
+### Customize via Files
+Edit these files directly (auto-reload on change):
 
-See [SETTINGS_REFERENCE.md](SETTINGS_REFERENCE.md) for complete details and [SETTINGS_GUIDE.md](SETTINGS_GUIDE.md) for use cases.
+**pipelock.yaml** (`~/.config/SentinelTray/pipelock.yaml`)
+```yaml
+mode: balanced                    # strict/balanced/audit
+allowed_domains:
+  - api.anthropic.com
+  - api.openai.com
+  - api.github.com
+```
+
+**alerts.json** (`~/.config/SentinelTray/alerts.json`)
+- Persistent alert history (auto-managed)
+- Max 500 stored alerts
+- Cleared on user request
+
+See [SETTINGS_REFERENCE.md](SETTINGS_REFERENCE.md) for configuration details.
 
 ---
 

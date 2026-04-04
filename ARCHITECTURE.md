@@ -55,17 +55,15 @@ SentinelTray is a macOS native Electron application that provides real-time secu
                 ┌───────────────┴──────────────┐
                 ▼                              ▼
         ┌──────────────────┐         ┌──────────────────┐
-        │ Tray Manager     │         │ Event Window     │
-        │                  │         │ (Renderer)       │
-        │ • Icon control   │         │                  │
-        │ • Context menu   │         │ • Alert list     │
-        │ • Menu actions   │         │ • Kill switch    │
-        │ • Notifications  │         │ • UI controls    │
+        │ Tray Manager     │         │ Notifications    │
+        │ (macOS Tray)     │         │ (macOS native)   │
+        │                  │         │                  │
+        │ • 🛡️ Emoji icon │         │ • macOS alerts   │
+        │ • Dropdown menu  │         │ • Sound/badge    │
+        │ • Alert list     │         │ • Click-through  │
+        │ • Alert submenus │         │   actions        │
+        │ • Kill switch    │         │                  │
         └──────────────────┘         └──────────────────┘
-                │                              │
-                └──────────────┬───────────────┘
-                               │
-                    IPC (Electron bridge)
 ```
 
 ## Data Flow
@@ -87,9 +85,9 @@ FILE EVENT:
   → if >30s old, create new alert
   → store.set('alerts', [...])
   → emit('alert', alert)
-  → trayManager.updateAlert() → tray icon yellow
-  → showAlertNotification() → macOS notification
-  → eventWindow.webContents.send('new-alert')
+  → trayManager.updateAlert() → add to tray menu
+  → showAlertNotification() → macOS notification popup
+  → alert displays in tray dropdown with submenu for details
 
 PIPELOCK EVENT:
 Request with secret → pipelock DLP match
@@ -107,6 +105,49 @@ AI tool launches → ProcessMonitor finds new PID
   → this.runningAiTools.add(pid)
   → (subsequent file access events now trigger alerts)
 ```
+
+## Tray UI & Alert Display
+
+### Menu Bar Icon
+- **🛡️ Emoji shield** — visible only in macOS menu bar (top-right)
+- **No dock icon** — tray-only application (hidden from Dock)
+- **Minimal footprint** — single persistent entry point
+
+### Alert Presentation Flow
+
+```
+Alert Created
+    ↓
+[1] TrayManager.updateAlert()
+    ├─ Add alert to internal list (keep last 5)
+    ├─ Update tray dropdown menu
+    └─ Update icon/badge if needed
+    ↓
+[2] User clicks 🛡️ shield
+    ├─ Shows dropdown with recent alerts
+    ├─ Each alert shows: severity icon, type, time, source
+    └─ "Click alert → see submenu" with full details
+    ↓
+[3] User clicks alert in dropdown
+    ├─ Expands submenu with:
+    │  ├─ Type: DLP_BLOCKED
+    │  ├─ Severity: CRITICAL
+    │  ├─ Timestamp: 2026-04-03 20:22:37
+    │  ├─ Source domain: api.anthropic.com
+    │  ├─ Pattern detected: Anthropic API Key
+    │  ├─ Full URL: https://api.anthropic.com/v1/...
+    │  └─ Domain: api.anthropic.com
+    └─ Alert persisted for history
+    
+[4] Concurrent: showAlertNotification()
+    └─ macOS native notification popup
+       (shown even if tray menu is closed)
+```
+
+### Alert Storage
+- **In-memory:** Last 10 alerts available in tray dropdown (fast access)
+- **Persistent:** All alerts stored in `~/.config/SentinelTray/alerts.json`
+- **Max capacity:** 500 alerts; oldest auto-pruned when exceeded
 
 ## Key Design Decisions
 
